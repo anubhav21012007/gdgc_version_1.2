@@ -1,0 +1,14 @@
+spring:
+  mongodb:
+    uri: mongodb+srv://new_gdgc_itm:gBKWiUKuUjC8_Fm@cluster0.pexpiyq.mongodb.net/
+    database: GDGC
+    auto-index-creation: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+
+cloudinary:
+  cloud-name: qwnbizoq
+  api-key: 487563343469296
+  api-secret: LT1-wvkuUWMXsgiPl3bk3P2yFGM
+
