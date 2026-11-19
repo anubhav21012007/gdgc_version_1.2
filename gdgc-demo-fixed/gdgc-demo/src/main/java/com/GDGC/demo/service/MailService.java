@@ -13,7 +13,10 @@ import jakarta.annotation.PreDestroy;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.access.AccessDeniedException;
@@ -42,6 +45,8 @@ import java.util.regex.Pattern;
  */
 @Service
 public class MailService {
+    @Autowired(required = false)
+    private JavaMailSender defaultSender;   // only set when spring.mail.* is configured
 
     private static final Logger log = LoggerFactory.getLogger(MailService.class);
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -425,5 +430,61 @@ public class MailService {
         m.put("createdAt", r.getCreatedAt());
         m.put("finishedAt", r.getFinishedAt());
         return m;
+    }
+    /** Sends one plain-text email with a PDF attached (used by certificates). */
+    public void sendWithAttachment(User by, String to, String subject, String body,
+                                   String fileName, byte[] pdf) throws Exception {
+        requireCanSend(by);
+        EmailSettings s = requireConfigured();
+        if (to == null || !EMAIL.matcher(to.trim()).matches()) {
+            throw new IllegalArgumentException("Invalid email address");
+        }
+
+        EmailLog row = new EmailLog();
+        row.setSentById(by.getId());
+        row.setSentByName(TaskService.displayName(by));
+        row.setTemplateId("CERTIFICATE");
+        row.setSubject(subject);
+        row.setAudience(to.trim());
+        row.setTotal(1);
+        row.setSkipped(0);
+        row.setStatus("RUNNING");
+        row.setCreatedAt(Instant.now());
+
+        try {
+            JavaMailSender mailSender;
+            String fromAddress;
+            if (dbConfigured(s)) {
+                mailSender = sender(s);
+                fromAddress = s.getAddress();
+            } else if (defaultSender != null && emailService.isConfigured()) {
+                mailSender = defaultSender;
+                fromAddress = emailService.address();
+            } else {
+                throw new IllegalArgumentException("Email is not set up yet.");
+            }
+
+            MimeMessage msg = mailSender.createMimeMessage();
+            MimeMessageHelper h = new MimeMessageHelper(msg, true, StandardCharsets.UTF_8.name());
+            h.setFrom(fromAddress, displayFrom(s));
+            h.setTo(to.trim());
+            h.setSubject(subject);
+            h.setText(body, false);
+            h.addAttachment(fileName, new ByteArrayResource(pdf), "application/pdf");
+            mailSender.send(msg);
+
+            row.setSent(1);
+            row.setFailed(0);
+            row.setStatus("DONE");
+        } catch (Exception e) {
+            row.setSent(0);
+            row.setFailed(1);
+            row.setErrors(List.of(shortError(e)));
+            row.setStatus("FAILED");
+            throw e;                       // CertificateController reports it per student
+        } finally {
+            row.setFinishedAt(Instant.now());
+            logRepo.save(row);
+        }
     }
 }

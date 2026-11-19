@@ -41,6 +41,14 @@ public class TaskService {
         this.access = access;
     }
 
+    public void markDone(String taskId) {
+        Task t = repo.findById(taskId)
+                .orElseThrow(() -> new NoSuchElementException("Task not found"));
+        t.setProgress(100);
+        t.setStatus(TaskStatus.DONE);
+        repo.save(t);
+    }
+
     // ------------------------------------------------------------- create
 
     public Task create(User actor, TaskRequest req) {

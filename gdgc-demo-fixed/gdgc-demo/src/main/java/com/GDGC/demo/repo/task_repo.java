@@ -14,4 +14,5 @@ public interface task_repo extends MongoRepository<Task, String> {
     void deleteByAssigneeId(String assigneeId);
 
     void deleteByDepartmentId(String departmentId);
+
 }
