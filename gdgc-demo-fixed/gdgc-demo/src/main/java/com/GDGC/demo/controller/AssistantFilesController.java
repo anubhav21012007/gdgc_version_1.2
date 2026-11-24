@@ -1,4 +1,4 @@
-package com.example.gdgc.assistant.controller;
+package com.GDGC.demo.controller;
 
 import com.GDGC.demo.service.AssistantFileService;
 import jakarta.servlet.http.HttpServletRequest;

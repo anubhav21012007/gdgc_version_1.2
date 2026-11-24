@@ -3,6 +3,7 @@ package com.GDGC.demo.service;
 import com.GDGC.demo.entity.Department;
 import com.GDGC.demo.entity.EmailLog;
 import com.GDGC.demo.entity.EmailSettings;
+import com.GDGC.demo.entity.RecipientData;
 import com.GDGC.demo.entity.User;
 import com.GDGC.demo.enums.AccountStatus;
 import com.GDGC.demo.repo.department_repo;

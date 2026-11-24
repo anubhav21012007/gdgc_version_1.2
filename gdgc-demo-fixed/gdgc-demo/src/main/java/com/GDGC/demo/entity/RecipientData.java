@@ -1,4 +1,4 @@
-package com.GDGC.demo.service;
+package com.GDGC.demo.entity;
 
 import java.lang.reflect.Method;
 import java.time.LocalDate;
