@@ -204,10 +204,11 @@ public class MailService {
         templates.validate(t, req.fields());
         EmailSettings s = settings();
         String site = s == null || s.getSiteUrl() == null ? "" : s.getSiteUrl();
-        String first = firstName(me);
+        // the preview is filled with the sender's own data, so they can see how {{name}}, {{department}} ... look
+        Map<String, String> person = person(me, me, new java.util.HashMap<>());
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("subject", templates.subjectFor(t, req.subject(), first, site));
-        out.put("html", templates.render(t, req.fields(), first, site));
+        out.put("subject", templates.subjectFor(t, req.subject(), person, site, req.fields()));
+        out.put("html", templates.render(t, req.fields(), person, site));
         return out;
     }
 
@@ -285,7 +286,7 @@ public class MailService {
         row.setSentById(me.getId());
         row.setSentByName(TaskService.displayName(me));
         row.setTemplateId(t.id());
-        row.setSubject(templates.subjectFor(t, req.subject(), "there", s.getSiteUrl()));
+        row.setSubject(templates.subjectFor(t, req.subject(), Map.of("name", "there"), s.getSiteUrl(), req.fields()));
         row.setAudience(audience);
         row.setDepartmentId(deptId);
         row.setTotal(targets.size());
@@ -298,21 +299,23 @@ public class MailService {
         final String site = s.getSiteUrl() == null ? "" : s.getSiteUrl();
         final Map<String, String> fields = req.fields();
         final String subjectOverride = req.subject();
-        pool.submit(() -> deliver(s, t, targets, fields, subjectOverride, site, logRow));
+        pool.submit(() -> deliver(s, t, targets, fields, subjectOverride, site, logRow, me));
         return logView(row);
     }
 
     private void deliver(EmailSettings s, EmailTemplateService.Template t, List<User> targets,
-                         Map<String, String> fields, String subjectOverride, String site, EmailLog row) {
+                         Map<String, String> fields, String subjectOverride, String site, EmailLog row, User sender) {
+        Map<String, String> deptNames = new java.util.HashMap<>();
         int sent = 0, failed = 0;
         List<String> errors = new ArrayList<>();
         try {
             for (int i = 0; i < targets.size(); i++) {
                 User u = targets.get(i);
                 try {
-                    String first = firstName(u);
-                    sendOne(s, u.getEmail().trim(), templates.subjectFor(t, subjectOverride, first, site),
-                            templates.render(t, fields, first, site));
+                    // every receiver gets their OWN {{name}}, {{department}}, {{role}} ... from the user table
+                    Map<String, String> person = person(u, sender, deptNames);
+                    sendOne(s, u.getEmail().trim(), templates.subjectFor(t, subjectOverride, person, site, fields),
+                            templates.render(t, fields, person, site));
                     sent++;
                 } catch (MailAuthenticationException e) {
                     // wrong address / app password: every other message would fail the same way
@@ -398,6 +401,17 @@ public class MailService {
 
     private static String displayFrom(EmailSettings s) {
         return s.getFromName() == null || s.getFromName().isBlank() ? "GDGC" : s.getFromName();
+    }
+
+    /** The {{placeholder}} values for one receiver (see RecipientData). deptNames is a small cache. */
+    private Map<String, String> person(User receiver, User sender, Map<String, String> deptNames) {
+        String deptId = receiver.getDepartmentId();
+        String dept = "";
+        if (deptId != null && !deptId.isBlank()) {
+            dept = deptNames.computeIfAbsent(deptId,
+                    id -> departments.findById(id).map(Department::getName).orElse(""));
+        }
+        return RecipientData.of(receiver, dept, TaskService.displayName(sender));
     }
 
     private static String firstName(User u) {

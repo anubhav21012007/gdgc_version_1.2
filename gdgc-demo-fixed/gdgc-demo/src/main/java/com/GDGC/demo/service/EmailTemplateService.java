@@ -32,6 +32,8 @@ import java.util.regex.Pattern;
  *   {{{keyHtml}}}      for textarea / list / otp fields: safe pre-built HTML (line breaks, bullets, OTP boxes)
  *   {{#key}} ... {{/key}}   shown only when the value is not empty (e.g. the hero image, the button)
  *   {{name}}           first name of the person receiving the email, {{siteUrl}}, {{year}}
+ *   {{fullName}} {{email}} {{department}} {{role}} {{branch}} {{studyYear}} {{section}} {{today}} {{senderName}}
+ *                      are taken from the receiver's row in the user table (see RecipientData)
  * Anything typed by a user is escaped, so it cannot inject HTML.
  */
 @Service
@@ -147,12 +149,34 @@ public class EmailTemplateService {
         }
     }
 
+    /** Old signature, still works: only {{name}} and {{siteUrl}} are filled. */
     public String subjectFor(Template t, String override, String firstName, String siteUrl) {
-        String s = override == null || override.isBlank() ? t.subject() : override;
-        return clean(personalize(s, firstName, siteUrl)).replace("\r", " ").replace("\n", " ");
+        return subjectFor(t, override, Map.of("name", firstName == null ? "there" : firstName), siteUrl);
     }
 
+    /** Same, and {{eventName}}-style template fields typed by the sender can be used in the subject too. */
+    public String subjectFor(Template t, String override, Map<String, String> person, String siteUrl,
+                             Map<String, String> given) {
+        String s = override == null || override.isBlank() ? t.subject() : override;
+        for (Field f : t.fields()) {
+            String val = given != null && given.get(f.key()) != null ? given.get(f.key()) : f.def();
+            s = s.replace("{{" + f.key() + "}}", personalize(val == null ? "" : val, person, siteUrl).trim());
+        }
+        return clean(personalize(s, person, siteUrl)).replace("\r", " ").replace("\n", " ");
+    }
+
+    /** {{name}}, {{department}}, ... are filled from {@code person} (see RecipientData). */
+    public String subjectFor(Template t, String override, Map<String, String> person, String siteUrl) {
+        String s = override == null || override.isBlank() ? t.subject() : override;
+        return clean(personalize(s, person, siteUrl)).replace("\r", " ").replace("\n", " ");
+    }
+
+    /** Old signature, still works: only {{name}} and {{siteUrl}} are filled. */
     public String render(Template t, Map<String, String> given, String firstName, String siteUrl) {
+        return render(t, given, Map.of("name", firstName == null ? "there" : firstName), siteUrl);
+    }
+
+    public String render(Template t, Map<String, String> given, Map<String, String> person, String siteUrl) {
         // 1. defaults, overridden by what the sender typed
         Map<String, String> v = new LinkedHashMap<>();
         for (Field f : t.fields()) {
@@ -161,9 +185,19 @@ public class EmailTemplateService {
             if (f.type().equals("url") && (val == null || val.isBlank()) && f.key().endsWith("Url") && !f.key().equals("imageUrl")) {
                 val = siteUrl;
             }
-            v.put(f.key(), personalize(val == null ? "" : val, firstName, siteUrl).trim());
+            v.put(f.key(), personalize(val == null ? "" : val, person, siteUrl).trim());
         }
-        v.put("name", firstName);
+        // a field may mention another field, e.g. preheader "{{eventName}} on {{date}}"
+        Map<String, String> typed = new LinkedHashMap<>(v);
+        for (Field f : t.fields()) {
+            String val = v.get(f.key());
+            for (Field g : t.fields()) {
+                if (g != f) val = val.replace("{{" + g.key() + "}}", typed.get(g.key()));
+            }
+            v.put(f.key(), val);
+        }
+        if (person != null) person.forEach((k, val) -> v.putIfAbsent(k, val == null ? "" : val));
+        v.put("name", person == null || person.get("name") == null ? "there" : person.get("name"));
         v.put("siteUrl", siteUrl == null ? "" : siteUrl);
         v.put("year", String.valueOf(Year.now().getValue()));
 
@@ -205,9 +239,17 @@ public class EmailTemplateService {
 
     // ------------------------------------------------------------------ helpers
 
-    private static String personalize(String s, String firstName, String siteUrl) {
-        return s.replace("{{name}}", firstName == null ? "there" : firstName)
-                .replace("{{siteUrl}}", siteUrl == null ? "" : siteUrl);
+    /** Replaces {{name}}, {{department}}, {{siteUrl}} ... inside typed text and subjects. Unknown ones stay as typed. */
+    private static String personalize(String s, Map<String, String> person, String siteUrl) {
+        String out = s;
+        if (person != null) {
+            for (Map.Entry<String, String> e : person.entrySet()) {
+                out = out.replace("{{" + e.getKey() + "}}", e.getValue() == null ? "" : e.getValue());
+            }
+        }
+        if (person == null || !person.containsKey("name")) out = out.replace("{{name}}", "there");
+        out = out.replace("{{siteUrl}}", siteUrl == null ? "" : siteUrl);
+        return out.replace("{{year}}", String.valueOf(Year.now().getValue()));
     }
 
     private static String clean(String s) {
