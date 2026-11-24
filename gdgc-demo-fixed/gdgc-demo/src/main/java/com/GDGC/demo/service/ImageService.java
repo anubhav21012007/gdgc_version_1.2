@@ -71,6 +71,22 @@ public class ImageService {
             String lastDate,
             String content
     ) throws IOException {
+        return uploadImage(file, ownerId, type, headline, slogan, addedBy, startDate, lastDate, content, null, null);
+    }
+
+    public ImgMetaData uploadImage(
+            MultipartFile file,
+            String ownerId,
+            String type,
+            String headline,
+            String slogan,
+            String addedBy,
+            String startDate,
+            String lastDate,
+            String content,
+            String registrationType,
+            Integer maxTeamSize
+    ) throws IOException {
 
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Please select an image.");
@@ -108,6 +124,13 @@ public class ImageService {
             );
         }
 
+        String regType = "event".equalsIgnoreCase(type)
+                ? ("team".equalsIgnoreCase(registrationType) ? "team" : "individual")
+                : null;
+        Integer teamMax = "team".equals(regType)
+                ? (maxTeamSize != null && maxTeamSize >= 2 && maxTeamSize <= 10 ? maxTeamSize : 4)
+                : null;
+
         ImgMetaData metadata = new ImgMetaData(
                 file.getOriginalFilename(),
                 imageUrl,
@@ -123,6 +146,8 @@ public class ImageService {
                 ownerId,
                 file.getSize(),
                 Instant.now(),
+                regType,
+                teamMax,
                 ObjectId.get()
         );
 

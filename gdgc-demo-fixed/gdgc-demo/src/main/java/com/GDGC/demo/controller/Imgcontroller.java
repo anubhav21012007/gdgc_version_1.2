@@ -50,6 +50,8 @@ public class Imgcontroller {
         data.put("addedBy", img.addedby());
         data.put("startDate", img.Startdate());
         data.put("lastDate", img.lastdate());
+        data.put("registrationType", img.registrationType() == null ? "individual" : img.registrationType());
+        data.put("maxTeamSize", img.maxTeamSize());
         data.put("mimeType", img.mimeType());
         data.put("size", img.size());
         data.put("ownerId", img.ownerId());
@@ -80,6 +82,8 @@ public class Imgcontroller {
             @RequestParam(value = "addedBy", required = false) String addedBy,
             @RequestParam(value = "startDate", required = false) String startDate,
             @RequestParam(value = "lastDate", required = false) String lastDate,
+            @RequestParam(value = "registrationType", required = false) String registrationType,
+            @RequestParam(value = "maxTeamSize", required = false) Integer maxTeamSize,
             Authentication auth
     ) throws IOException {
 
@@ -94,7 +98,9 @@ public class Imgcontroller {
                 (addedBy == null || addedBy.isBlank()) ? auth.getName() : addedBy,
                 startDate,
                 lastDate,
-                content
+                content,
+                registrationType,
+                maxTeamSize
         );
 
         Map<String, Object> response = view(metadata);

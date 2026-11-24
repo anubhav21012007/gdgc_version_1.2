@@ -46,9 +46,9 @@ import java.util.Map;
 public class RegistrationExcelController {
 
     private static final String[] HEADERS =
-            {"No.", "Event", "Name", "Email", "Phone", "Roll no", "Branch", "Year", "Section", "Registered at"};
+            {"No.", "Event", "Type", "Team Name", "Name / Leader", "Email", "Phone", "Roll no", "Branch", "Year", "Section", "Team Members", "Registered at"};
     private static final String[] KEYS =
-            {null, "eventTitle", "fullName", "email", "phone", "rollNo", "branch", "year", "section", "createdAt"};
+            {null, "eventTitle", "registrationType", "teamName", "fullName", "email", "phone", "rollNo", "branch", "year", "section", "members", "createdAt"};
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
@@ -126,6 +126,19 @@ public class RegistrationExcelController {
 
     private static String format(String key, Object value) {
         if (value == null) return "";
+        if ("members".equals(key) && value instanceof List<?> list) {
+            StringBuilder sb = new StringBuilder();
+            for (Object item : list) {
+                if (item instanceof com.GDGC.demo.entity.EventRegistration.TeamMember m) {
+                    if (sb.length() > 0) sb.append(" ; ");
+                    sb.append(m.getRollNo() == null ? "" : m.getRollNo())
+                      .append(" | ")
+                      .append(m.getEmail() == null ? "" : m.getEmail());
+                    if (m.getName() != null && !m.getName().isBlank()) sb.append(" | ").append(m.getName());
+                }
+            }
+            return sb.toString();
+        }
         String s = value.toString();
         if ("createdAt".equals(key)) {
             try {

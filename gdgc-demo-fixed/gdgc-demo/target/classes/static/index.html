@@ -1017,6 +1017,12 @@
         .evok p{color:var(--muted);font-size:13px;line-height:1.7;margin:8px 0 18px}
         body.ev-open #mbar{transform:translateY(110%)}
         @media(max-width:560px){.evf-grid{grid-template-columns:1fr}.evd-poster{height:180px}.evd-main,.evf,.evok{padding-left:20px;padding-right:20px}#evBody{max-height:calc(100dvh - 20px)}}
+        .evf-sec{grid-column:1/-1;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--border);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text,#5cc8ff)}
+        .evf-mem{grid-column:1/-1;padding:12px;margin-top:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface2,#0d0f15);display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+        .evf-mem-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:var(--text)}
+        .evf-mem-rm{border:0;background:none;color:var(--danger,#e5484d);font-size:11px;font-weight:600;padding:0;cursor:pointer}
+        .evf-add{grid-column:1/-1;margin-top:12px;width:100%}
+        @media(max-width:560px){.evf-mem{grid-template-columns:1fr}}
     </style>
 </head>
 <body class="api-loading">
@@ -2380,8 +2386,11 @@
         const closeAt = end ? end.date.getTime() + (end.hasTime ? 0 : 86399999)
           : start ? start.date.getTime() + (start.hasTime ? 3 * 3600e3 : 86399999) : null;
         const evIdx = window.EV_DETAILS.length;
+        const registrationType = norm(it.registrationType).toLowerCase() === "team" ? "team" : "individual";
+        const maxTeamSize = Number(it.maxTeamSize) > 1 ? Number(it.maxTeamSize) : 5;
         window.EV_DETAILS.push({ id: norm(it.id), title, slogan, content: String(it.content ?? "").replace(/\r\n?/g, "\n").trim(),
-          dateLabel, timeLabel, place, by, photo, cat, whenMs: start ? start.date.getTime() : null, closeAt });
+          dateLabel, timeLabel, place, by, photo, cat, registrationType, maxTeamSize,
+          whenMs: start ? start.date.getTime() : null, closeAt });
 
         const attrs = [
           `data-ev="${evIdx}"`,
@@ -2610,7 +2619,9 @@
           (ev.content ? `<p class="evd-text">${esc(ev.content)}</p>` : `<p class="evd-text">More details will be shared soon.</p>`) +
           (ev.by ? `<p class="evd-by">Added by ${esc(ev.by)}</p>` : "") +
           `<div class="evd-actions">` +
+          (canReg ? `<button class="btn btn-primary" id="evRegBtn" type="button">${ev.registrationType === "team" ? "Register Team" : "Register"}</button>` : "") +
           `<button class="btn btn-outline" id="evBack" type="button">Close</button></div></div>`;
+        if (canReg) $e("#evRegBtn").addEventListener("click", () => showForm(ev));
         $e("#evBack").addEventListener("click", close);
         body.scrollTop = 0; open();
       }
@@ -2620,6 +2631,12 @@
         cur = ev;
         // sample cards have no id: fall back to the old registration link
         if (!ev.id && typeof REGISTER_URL !== "undefined" && REGISTER_URL) { window.open(REGISTER_URL, "_blank", "noopener"); return; }
+        const isTeam = ev.registrationType === "team";
+        if (isTeam) showTeamForm(ev);
+        else showIndividualForm(ev);
+      }
+
+      function showIndividualForm(ev) {
         body.innerHTML = `<form class="evf" id="evForm" novalidate><h2 id="evTitle">Register</h2><p class="sub">${esc(ev.title)} · ${esc(ev.dateLabel)}</p>` +
           `<div class="evf-grid">` +
           `<div class="full"><label for="rg-name">Full name <i>*</i></label><input id="rg-name" name="fullName" autocomplete="name" maxlength="80" required></div>` +
@@ -2632,60 +2649,195 @@
           `</div><p class="evf-msg" id="evMsg" role="alert" hidden></p>` +
           `<div class="evf-foot"><button class="btn btn-outline" type="button" id="evCancel">Cancel</button><button class="btn btn-primary" type="submit" id="evSubmit">Register</button></div>` +
           `<p class="evf-note">Each person can register once per event, using their email and roll number. Your details are only seen by the GDGC core team.</p></form>`;
+        bindFormSubmit(ev, false);
+        body.scrollTop = 0; open();
+        setTimeout(() => { const n = $e("#rg-name"); if (n) n.focus({ preventScroll: true }); }, 60);
+      }
+
+      function showTeamForm(ev) {
+        const maxSize = ev.maxTeamSize > 1 ? ev.maxTeamSize : 4;
+        const memberBlock = (idx, required) =>
+          `<div class="evf-mem" data-mem="${idx}">` +
+          `<div class="evf-mem-head"><span>Member ${idx}${required ? " (Required)" : ""}</span>` +
+          (required ? "" : `<button type="button" class="evf-mem-rm" data-rm="${idx}">Remove</button>`) +
+          `</div>` +
+          `<div><label for="rg-m${idx}-roll">Roll number ${required ? "<i>*</i>" : ""}</label><input id="rg-m${idx}-roll" name="member${idx}Roll" maxlength="30" autocomplete="off"${required ? " required" : ""}></div>` +
+          `<div><label for="rg-m${idx}-email">Gmail ID ${required ? "<i>*</i>" : ""}</label><input id="rg-m${idx}-email" name="member${idx}Email" type="email" inputmode="email" maxlength="120" autocomplete="off"${required ? " required" : ""}></div>` +
+          `<div class="full"><label for="rg-m${idx}-name">Name (optional)</label><input id="rg-m${idx}-name" name="member${idx}Name" maxlength="80" autocomplete="off"></div>` +
+          `</div>`;
+
+        body.innerHTML = `<form class="evf" id="evForm" novalidate><h2 id="evTitle">Team Registration</h2><p class="sub">${esc(ev.title)} · ${esc(ev.dateLabel)} · Max ${maxSize} members</p>` +
+          `<div class="evf-grid">` +
+          `<div class="full"><label for="rg-tname">Team name <i>*</i></label><input id="rg-tname" name="teamName" maxlength="80" required></div>` +
+          `<div class="evf-sec">Team Leader (Member 1)</div>` +
+          `<div class="full"><label for="rg-lname">Leader full name <i>*</i></label><input id="rg-lname" name="leaderName" autocomplete="name" maxlength="80" required></div>` +
+          `<div class="full"><label for="rg-lemail">Leader Gmail ID <i>*</i></label><input id="rg-lemail" name="leaderEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" required></div>` +
+          `<div><label for="rg-lroll">Leader roll number <i>*</i></label><input id="rg-lroll" name="leaderRoll" autocomplete="off" maxlength="30" required></div>` +
+          `<div><label for="rg-lphone">Phone</label><input id="rg-lphone" name="leaderPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="Optional"></div>` +
+          `<div><label for="rg-branch">Branch <i>*</i></label><input id="rg-branch" name="branch" list="rg-br" autocomplete="off" maxlength="60" required><datalist id="rg-br">${BRANCHES.map(b => `<option value="${esc(b)}">`).join("")}</datalist></div>` +
+          `<div><label for="rg-year">Year <i>*</i></label><select id="rg-year" name="year" required><option value="">Choose…</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></div>` +
+          `<div class="full"><label for="rg-sec">Section</label><input id="rg-sec" name="section" maxlength="12" placeholder="Optional" autocomplete="off"></div>` +
+          `<div class="evf-sec">Team Members</div>` +
+          `<div class="full" id="rgMembers">${memberBlock(2, true)}</div>` +
+          (maxSize > 2 ? `<button class="btn btn-outline evf-add" type="button" id="rgAddMem">+ Add Team Member (2 / ${maxSize})</button>` : "") +
+          `</div><p class="evf-msg" id="evMsg" role="alert" hidden></p>` +
+          `<div class="evf-foot"><button class="btn btn-outline" type="button" id="evCancel">Cancel</button><button class="btn btn-primary" type="submit" id="evSubmit">Register Team</button></div>` +
+          `<p class="evf-note">Each team name, roll number, and email can only register once per event. Your details are only seen by the GDGC core team.</p></form>`;
+
+        let count = 2;
+        const wrapMem = $e("#rgMembers"), addBtn = $e("#rgAddMem");
+        const syncBtn = () => {
+          if (!addBtn) return;
+          const curCount = wrapMem.querySelectorAll(".evf-mem").length + 1;
+          addBtn.disabled = curCount >= maxSize;
+          addBtn.textContent = curCount >= maxSize
+            ? `Maximum ${maxSize} members reached`
+            : `+ Add Team Member (${curCount} / ${maxSize})`;
+        };
+        if (addBtn) {
+          addBtn.addEventListener("click", () => {
+            const slots = wrapMem.querySelectorAll(".evf-mem").length + 1;
+            if (slots >= maxSize) return;
+            count++;
+            wrapMem.insertAdjacentHTML("beforeend", memberBlock(count, false));
+            syncBtn();
+          });
+        }
+        wrapMem.addEventListener("click", e => {
+          const rm = e.target.closest("[data-rm]");
+          if (!rm) return;
+          const box = wrapMem.querySelector(`.evf-mem[data-mem="${rm.dataset.rm}"]`);
+          if (box) box.remove();
+          syncBtn();
+        });
+
+        bindFormSubmit(ev, true);
+        body.scrollTop = 0; open();
+        setTimeout(() => { const n = $e("#rg-tname"); if (n) n.focus({ preventScroll: true }); }, 60);
+      }
+
+      function bindFormSubmit(ev, isTeam) {
         const f = $e("#evForm"), msg = $e("#evMsg");
         $e("#evCancel").addEventListener("click", close);
         const say = t => { msg.hidden = !t; msg.textContent = t || ""; };
         f.addEventListener("submit", async e => {
           e.preventDefault(); say("");
-          const v = Object.fromEntries(new FormData(f).entries());
+          let v = Object.fromEntries(new FormData(f).entries());
           Object.keys(v).forEach(k => v[k] = String(v[k]).trim());
           const bad = [];
           f.querySelectorAll("[aria-invalid]").forEach(x => x.removeAttribute("aria-invalid"));
-          if (v.fullName.length < 2) bad.push("fullName");
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) bad.push("email");
-          if (!v.rollNo) bad.push("rollNo");
-          if (!v.branch) bad.push("branch");
-          if (!v.year) bad.push("year");
-          if (v.phone && !/^[+0-9][0-9 \-]{6,17}$/.test(v.phone)) bad.push("phone");
+          const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+          const phoneRe = /^[+0-9][0-9 \-]{6,17}$/;
+
+          if (!isTeam) {
+            if (v.fullName.length < 2) bad.push("fullName");
+            if (!emailRe.test(v.email)) bad.push("email");
+            if (!v.rollNo) bad.push("rollNo");
+            if (!v.branch) bad.push("branch");
+            if (!v.year) bad.push("year");
+            if (v.phone && !phoneRe.test(v.phone)) bad.push("phone");
+          } else {
+            if (!v.teamName) bad.push("teamName");
+            if ((v.leaderName || "").length < 2) bad.push("leaderName");
+            if (!emailRe.test(v.leaderEmail || "")) bad.push("leaderEmail");
+            if (!v.leaderRoll) bad.push("leaderRoll");
+            if (!v.branch) bad.push("branch");
+            if (!v.year) bad.push("year");
+            if (v.leaderPhone && !phoneRe.test(v.leaderPhone)) bad.push("leaderPhone");
+
+            const memBoxes = [...f.querySelectorAll(".evf-mem")];
+            let mIdx = 2, filledCount = 1;
+            const cleanPayload = {
+              teamName: v.teamName, leaderName: v.leaderName, leaderEmail: v.leaderEmail,
+              leaderRoll: v.leaderRoll, leaderPhone: v.leaderPhone || "",
+              branch: v.branch, year: v.year, section: v.section || ""
+            };
+            memBoxes.forEach((box, idx) => {
+              const rEl = box.querySelector('input[name$="Roll"]');
+              const eEl = box.querySelector('input[name$="Email"]');
+              const nEl = box.querySelector('input[name$="Name"]');
+              const rVal = rEl ? rEl.value.trim() : "";
+              const eVal = eEl ? eEl.value.trim() : "";
+              const nVal = nEl ? nEl.value.trim() : "";
+              const must = idx === 0 || rVal || eVal;
+              if (must) {
+                if (!rVal && rEl) bad.push(rEl.name);
+                if (!emailRe.test(eVal) && eEl) bad.push(eEl.name);
+                if (rVal && emailRe.test(eVal)) {
+                  cleanPayload[`member${mIdx}Roll`] = rVal;
+                  cleanPayload[`member${mIdx}Email`] = eVal;
+                  cleanPayload[`member${mIdx}Name`] = nVal;
+                  mIdx++; filledCount++;
+                }
+              }
+            });
+            if (filledCount < 2 && !bad.length) {
+              say("A team must have at least 2 members.");
+              return;
+            }
+            if (!bad.length) v = cleanPayload;
+          }
+
           if (bad.length) {
-            bad.forEach(k => f.elements[k].setAttribute("aria-invalid", "true"));
-            f.elements[bad[0]].focus();
-            say(bad.includes("email") ? "Please check the highlighted fields. The email address looks wrong." : "Please fill the highlighted fields.");
+            bad.forEach(k => { if (f.elements[k]) f.elements[k].setAttribute("aria-invalid", "true"); });
+            if (f.elements[bad[0]]) f.elements[bad[0]].focus();
+            say(bad.some(k => /email/i.test(k))
+              ? "Please check the highlighted fields. One of the email addresses looks wrong."
+              : "Please fill the highlighted fields.");
             return;
           }
-          const btn = $e("#evSubmit"); btn.disabled = true; btn.textContent = "Registering…";
+          const btn = $e("#evSubmit"); btn.disabled = true; btn.textContent = isTeam ? "Registering team…" : "Registering…";
           try {
             const base = await API.ready;
-            if (!base || !ev.id) { demoSave(ev, v); showDone(ev, v, true); return; }   // no server: demo mode, saved in this browser
+            if (!base || !ev.id) { demoSave(ev, v, isTeam); showDone(ev, v, true, isTeam); return; }   // no server: demo mode, saved in this browser
             const res = await fetch(`${base}/public/events/${encodeURIComponent(ev.id)}/register`, {
               method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(v)
             });
             const j = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(j.error || `Could not register (error ${res.status}). Please try again.`);
-            showDone(ev, v);
+            showDone(ev, v, false, isTeam);
           } catch (err) {
             say(err.message === "Failed to fetch" ? "Could not reach the server. Check your internet and try again." : err.message);
-            btn.disabled = false; btn.textContent = "Register";
+            btn.disabled = false; btn.textContent = isTeam ? "Register Team" : "Register";
           }
         });
-        body.scrollTop = 0; open();
-        setTimeout(() => { const n = $e("#rg-name"); if (n) n.focus({ preventScroll: true }); }, 60);
       }
 
       // Demo mode (no server): registrations are kept in this browser so the demo dashboard can show them
       const DEMO_KEY = "gdgc-demo-regs";
-      function demoSave(ev, v) {
+      function demoSave(ev, v, isTeam) {
         let list = []; try { list = JSON.parse(localStorage.getItem(DEMO_KEY) || "[]"); } catch (e) {}
         const eid = ev.id || ("demo-" + ev.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
-        const ek = v.email.toLowerCase(), rk = v.rollNo.replace(/\s+/g, "").toUpperCase();
+        const emailVal = isTeam ? v.leaderEmail : v.email;
+        const rollVal = isTeam ? v.leaderRoll : v.rollNo;
+        const ek = emailVal.toLowerCase(), rk = rollVal.replace(/\s+/g, "").toUpperCase();
+        if (isTeam && list.some(r => r.eventId === eid && r.teamName && r.teamName.toLowerCase() === v.teamName.toLowerCase())) {
+          throw new Error("A team with this name is already registered for this event.");
+        }
         if (list.some(r => r.eventId === eid && r.email.toLowerCase() === ek)) throw new Error("This email is already registered for this event.");
         if (list.some(r => r.eventId === eid && r.rollNo.replace(/\s+/g, "").toUpperCase() === rk)) throw new Error("This roll number is already registered for this event.");
-        list.unshift({ id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), eventId: eid, eventTitle: ev.title, fullName: v.fullName, email: v.email, phone: v.phone || null, rollNo: v.rollNo, branch: v.branch, year: v.year, section: v.section || null, createdAt: new Date().toISOString() });
+        const members = isTeam ? [{ name: v.leaderName, email: v.leaderEmail, rollNo: v.leaderRoll }] : null;
+        if (isTeam) {
+          for (let i = 2; i <= 10; i++) {
+            if (!v[`member${i}Roll`]) break;
+            members.push({ name: v[`member${i}Name`] || null, email: v[`member${i}Email`], rollNo: v[`member${i}Roll`] });
+          }
+        }
+        list.unshift({
+          id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          eventId: eid, eventTitle: ev.title,
+          registrationType: isTeam ? "team" : "individual",
+          teamName: isTeam ? v.teamName : null,
+          members,
+          fullName: isTeam ? v.leaderName : v.fullName, email: emailVal, phone: (isTeam ? v.leaderPhone : v.phone) || null,
+          rollNo: rollVal, branch: v.branch, year: v.year, section: v.section || null, createdAt: new Date().toISOString()
+        });
         try { localStorage.setItem(DEMO_KEY, JSON.stringify(list)); } catch (e) { throw new Error("Could not save in this browser."); }
       }
-      function showDone(ev, v, demo) {
+      function showDone(ev, v, demo, isTeam) {
+        const who = isTeam ? `Team <b>${esc(v.teamName)}</b> (${esc(v.leaderName)})` : `<b>${esc(v.fullName)}</b>`;
         body.innerHTML = `<div class="evok"><div class="tick">✓</div><h2 id="evTitle">You're registered!</h2>` +
-          `<p><b>${esc(v.fullName)}</b>, your place for <b>${esc(ev.title)}</b> is saved.<br>${esc(ev.dateLabel)}${ev.timeLabel ? " · " + esc(ev.timeLabel) : ""} · ${esc(ev.place)}${demo ? "<br><small>Demo: saved in this browser only. Open the demo dashboard to see it.</small>" : ""}</p>` +
+          `<p>${who}, your place for <b>${esc(ev.title)}</b> is saved.<br>${esc(ev.dateLabel)}${ev.timeLabel ? " · " + esc(ev.timeLabel) : ""} · ${esc(ev.place)}${demo ? "<br><small>Demo: saved in this browser only. Open the demo dashboard to see it.</small>" : ""}</p>` +
           `<div class="evd-actions"><button class="btn btn-primary" id="evDone" type="button">Done</button></div></div>`;
         $e("#evDone").addEventListener("click", close);
         if (typeof showToast === "function") showToast("Registration saved. See you there!");
