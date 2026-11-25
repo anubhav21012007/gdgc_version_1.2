@@ -52,7 +52,7 @@ public class AdminController {
     /**
      * Add a member. multipart/form-data:
      *   data = JSON string of MemberRequest (username, password, fullName, email, tag, socialLinks, departmentId...)
-     *   file = optional photo -> uploaded to Cloudinary, URL saved on the user in MongoDB
+     *   file = optional photo -> uploaded to Cloudinary, URL saved on the user in PostgreSQL
      */
     @PostMapping(value = "/members", consumes = "multipart/form-data")
     public ResponseEntity<?> addMember(

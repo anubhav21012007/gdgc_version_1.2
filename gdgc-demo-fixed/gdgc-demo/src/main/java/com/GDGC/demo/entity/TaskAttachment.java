@@ -1,15 +1,31 @@
 package com.GDGC.demo.entity;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.time.Instant;
 
-@Document("task_attachments")
+@Entity
+@Table(name = "task_attachments")
 public class TaskAttachment {
-    @Id private String id;
-    private String taskId, uploaderId, fileName, mimeType, url, publicId, resourceType;
-    private long size;
-    private Instant uploadedAt = Instant.now();
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", length = 36)
+    private String id;
+
+    @Column(name = "task_id", length = 36) private String taskId;
+    @Column(name = "uploader_id", length = 36) private String uploaderId;
+    @Column(name = "file_name") private String fileName;
+    @Column(name = "mime_type") private String mimeType;
+    @Column(name = "url", columnDefinition = "text") private String url;
+    @Column(name = "public_id", columnDefinition = "text") private String publicId;
+    @Column(name = "resource_type") private String resourceType;
+    @Column(name = "size_bytes") private long size;
+    @Column(name = "uploaded_at") private Instant uploadedAt = Instant.now();
 
     public String getId() { return id; }
     public String getTaskId() { return taskId; }

@@ -1,8 +1,8 @@
 package com.GDGC.demo.repo;
 
 import com.GDGC.demo.entity.Meeting;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-/** Spring Data MongoDB repository for meetings. */
-public interface MeetingRepository extends MongoRepository<Meeting, String> {
+/** Spring Data JPA repository for meetings. */
+public interface MeetingRepository extends JpaRepository<Meeting, String> {
 }

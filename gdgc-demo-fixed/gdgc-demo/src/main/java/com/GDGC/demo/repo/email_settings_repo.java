@@ -1,7 +1,7 @@
 package com.GDGC.demo.repo;
 
 import com.GDGC.demo.entity.EmailSettings;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface email_settings_repo extends MongoRepository<EmailSettings, String> {
+public interface email_settings_repo extends JpaRepository<EmailSettings, String> {
 }

@@ -1,5 +1,6 @@
 package com.GDGC.demo.controller;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -26,6 +27,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(com.GDGC.demo.service.RegistrationService.Duplicate.class)
     public ResponseEntity<Map<String, String>> duplicate(RuntimeException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
+    }
+
+    // e.g. two people creating the same username at the same moment (unique constraint in PostgreSQL)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> integrity(DataIntegrityViolationException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "This value already exists or is still in use."));
     }
 
     @ExceptionHandler(NoSuchElementException.class)

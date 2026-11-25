@@ -20,10 +20,10 @@ import java.util.Map;
 /**
  * Banners / event posters / gallery images.
  *   GET    /images            (ADMIN) list all metadata
- *   POST   /images/upload     (ADMIN) upload to Cloudinary, save URL in MongoDB
+ *   POST   /images/upload     (ADMIN) upload to Cloudinary, save URL in PostgreSQL
  *   GET    /images/{id}       (public) redirect to the Cloudinary URL
  *   GET    /images/{id}/metadata (ADMIN)
- *   DELETE /images/{id}       (ADMIN) delete from Cloudinary + MongoDB
+ *   DELETE /images/{id}       (ADMIN) delete from Cloudinary + PostgreSQL
  * Access rules are in Security.java.
  */
 @RestController
@@ -41,7 +41,7 @@ public class Imgcontroller {
     // Same JSON shape the landing page uses for events
     public static Map<String, Object> view(ImgMetaData img) {
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("id", img.id().toHexString());
+        data.put("id", img.id());
         data.put("originalName", img.originalName());
         data.put("type", img.type());
         data.put("headline", img.headline());
@@ -57,7 +57,7 @@ public class Imgcontroller {
         data.put("ownerId", img.ownerId());
         data.put("createdAt", img.createdAt());
         data.put("imageUrl", img.storedName());                    // direct Cloudinary URL
-        data.put("url", "/images/" + img.id().toHexString());      // redirect URL
+        data.put("url", "/images/" + img.id());      // redirect URL
         return data;
     }
 
@@ -105,7 +105,7 @@ public class Imgcontroller {
 
         Map<String, Object> response = view(metadata);
         response.put("message", "Image uploaded successfully");
-        response.put("imageId", metadata.id().toHexString());
+        response.put("imageId", metadata.id());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -126,7 +126,7 @@ public class Imgcontroller {
                 .build();
     }
 
-    // Delete the Cloudinary image and its MongoDB metadata
+    // Delete the Cloudinary image and its PostgreSQL metadata
     @DeleteMapping("/{imageId}")
     public ResponseEntity<?> deleteImage(@PathVariable String imageId) throws Exception {
         String result = imageService.deleteimg(imageId);

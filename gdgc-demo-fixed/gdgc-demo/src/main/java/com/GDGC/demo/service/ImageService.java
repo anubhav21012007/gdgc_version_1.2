@@ -4,7 +4,6 @@ import com.GDGC.demo.entity.ImgMetaData;
 import com.GDGC.demo.repo.ImageMetaData_repo;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
-import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,11 +12,12 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.Set;
 
 /**
  * Uploads images to Cloudinary and stores the returned URL (plus public id)
- * in the MongoDB collection "image_metadata".
+ * in the PostgreSQL collection "image_metadata".
  */
 @Service
 public class ImageService {
@@ -59,7 +59,7 @@ public class ImageService {
         return repo.findByTypeNot("profile");
     }
 
-    // Upload an image to Cloudinary and save its URL + metadata in MongoDB
+    // Upload an image to Cloudinary and save its URL + metadata in PostgreSQL
     public ImgMetaData uploadImage(
             MultipartFile file,
             String ownerId,
@@ -147,14 +147,13 @@ public class ImageService {
                 file.getSize(),
                 Instant.now(),
                 regType,
-                teamMax,
-                ObjectId.get()
+                teamMax
         );
 
         try {
             return repo.save(metadata);
         } catch (RuntimeException e) {
-            // Mongo failed: do not leave an orphan file in Cloudinary
+            // Database failed: do not leave an orphan file in Cloudinary
             try {
                 cloudinary.uploader().destroy(publicId,
                         ObjectUtils.asMap("resource_type", "image"));
@@ -165,7 +164,7 @@ public class ImageService {
         }
     }
 
-    // Delete Cloudinary asset and then MongoDB metadata (by Mongo id)
+    // Delete Cloudinary asset and then PostgreSQL metadata (by id)
     public String deleteimg(String id) throws Exception {
 
         ImgMetaData image = getImagemetadata(id);
@@ -198,7 +197,7 @@ public class ImageService {
         return "Image deleted successfully";
     }
 
-    // Delete a Cloudinary asset by public ID, and its MongoDB metadata
+    // Delete a Cloudinary asset by public ID, and its PostgreSQL metadata
     public void deleteByPublicId(String publicId) throws IOException {
 
         if (publicId == null || publicId.isBlank()) return;
@@ -223,14 +222,14 @@ public class ImageService {
         }
     }
 
-    // Find metadata by MongoDB ObjectId
+    // Find metadata by id (a UUID string)
     public ImgMetaData getImagemetadata(String imageId) {
 
-        if (imageId == null || !ObjectId.isValid(imageId)) {
+        if (!isValidId(imageId)) {
             throw new IllegalArgumentException("Invalid image ID.");
         }
 
-        return repo.findById(new ObjectId(imageId))
+        return repo.findById(imageId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Image not found.")
                 );
@@ -239,5 +238,16 @@ public class ImageService {
     // Get Cloudinary URL
     public String getImageUrl(String imageId) {
         return getImagemetadata(imageId).storedName();
+    }
+
+    /** Ids are UUID strings (36 chars). Anything else can never exist, so it is rejected early. */
+    public static boolean isValidId(String id) {
+        if (id == null || id.length() != 36) return false;
+        try {
+            UUID.fromString(id);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 }

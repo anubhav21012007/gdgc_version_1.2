@@ -22,7 +22,7 @@ public class ProfileImageController {
         this.userService = userService;
     }
 
-    // Upload (or replace) my profile image: Cloudinary -> URL saved on my user in MongoDB
+    // Upload (or replace) my profile image: Cloudinary -> URL saved on my user in PostgreSQL
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<?> upload(
             @RequestParam("file") MultipartFile file,

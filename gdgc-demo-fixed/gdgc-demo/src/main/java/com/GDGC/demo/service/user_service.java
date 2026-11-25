@@ -121,7 +121,7 @@ public class user_service {
 
     /*
      * ADMIN: add a member. The photo (optional) is uploaded to Cloudinary and its URL
-     * is saved on the user document in MongoDB.
+     * is saved on the user document in PostgreSQL.
      */
     public User createMember(MemberRequest req, MultipartFile photo, String createdBy)
             throws IOException {
@@ -427,7 +427,7 @@ public class user_service {
                 throw new IllegalArgumentException(
                         "Social link '" + k + "' must start with http:// or https://");
             }
-            // MongoDB map keys must not contain dots or '$'
+            // PostgreSQL map keys must not contain dots or '$'
             String key = k.trim().toLowerCase().replaceAll("[^a-z0-9_-]", "");
             if (key.isEmpty()) return;
             out.put(key, link);

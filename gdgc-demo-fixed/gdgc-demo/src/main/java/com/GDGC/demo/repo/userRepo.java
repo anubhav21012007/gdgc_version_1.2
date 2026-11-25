@@ -1,18 +1,29 @@
 package com.GDGC.demo.repo;
 
 import com.GDGC.demo.entity.User;
-import org.springframework.data.mongodb.repository.MongoRepository;
-import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface userRepo extends MongoRepository<User, String> {
+public interface userRepo extends JpaRepository<User, String> {
+
+    // PostgreSQL has no "natural order" like MongoDB, so lists are sorted explicitly (oldest first).
+    @Override
+    @Query("select u from User u order by u.createdAt, u.id")
+    List<User> findAll();
 
     User findByUsername(String username);
 
-    List<User> findByDepartmentId(String departmentId);
+    @Query("select u from User u where u.departmentId = :departmentId order by u.createdAt, u.id")
+    List<User> findByDepartmentId(@Param("departmentId") String departmentId);
 
-    // true if any user has this role (e.g. "ADMIN") in their roles array
-    @Query(value = "{ 'roles': ?0 }", exists = true)
-    boolean hasRole(String role);
+    @Query("select count(u) from User u join u.roles r where r = :role")
+    long countWithRole(@Param("role") String role);
+
+    // true if any user has this role (e.g. "ADMIN") in their roles list
+    default boolean hasRole(String role) {
+        return countWithRole(role) > 0;
+    }
 }

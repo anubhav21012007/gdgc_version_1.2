@@ -14,7 +14,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * Encrypts the Gmail app password before it goes into MongoDB (AES-256-GCM).
+ * Encrypts the Gmail app password before it goes into PostgreSQL (AES-256-GCM).
  * The key comes from the property app.mail.secret (environment variable GDGC_MAIL_SECRET).
  * Set it to a long random string and keep it out of the database. If it is missing a built-in
  * fallback key is used, which still hides the password from casual reading but is NOT secret.

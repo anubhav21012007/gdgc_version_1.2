@@ -16,7 +16,7 @@ import java.util.Properties;
  * Builds and sends one HTML email.
  *
  * It does NOT need any spring.mail.* setting to start. MailService passes in a sender built from the Gmail
- * address + app password the admin saved in the dashboard (MongoDB). Only if nothing is saved there are the
+ * address + app password the admin saved in the dashboard (PostgreSQL). Only if nothing is saved there are the
  * optional properties spring.mail.username / spring.mail.password used as a fallback.
  */
 @Service

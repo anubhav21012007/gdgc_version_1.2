@@ -1,8 +1,8 @@
 package com.GDGC.demo.repo;
 
 import com.GDGC.demo.entity.AssistantFile;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-/** Spring Data MongoDB repository. _id = file name ("intents" or "knowledge"). */
-public interface AssistantFileRepository extends MongoRepository<AssistantFile, String> {
+/** Spring Data JPA repository. Primary key = file name ("intents" or "knowledge"). */
+public interface AssistantFileRepository extends JpaRepository<AssistantFile, String> {
 }

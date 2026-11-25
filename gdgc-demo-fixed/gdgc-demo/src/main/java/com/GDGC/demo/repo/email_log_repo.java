@@ -1,11 +1,11 @@
 package com.GDGC.demo.repo;
 
 import com.GDGC.demo.entity.EmailLog;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface email_log_repo extends MongoRepository<EmailLog, String> {
+public interface email_log_repo extends JpaRepository<EmailLog, String> {
 
     List<EmailLog> findTop50ByOrderByCreatedAtDesc();
 

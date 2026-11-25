@@ -3,7 +3,6 @@ package com.GDGC.demo.service;
 import com.GDGC.demo.entity.Department;
 import com.GDGC.demo.entity.EmailLog;
 import com.GDGC.demo.entity.EmailSettings;
-import com.GDGC.demo.entity.RecipientData;
 import com.GDGC.demo.entity.User;
 import com.GDGC.demo.enums.AccountStatus;
 import com.GDGC.demo.repo.department_repo;
@@ -37,7 +36,7 @@ import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
 /**
- * Sends email through the ONE official GDGC Gmail account (address + app password stored in MongoDB).
+ * Sends email through the ONE official GDGC Gmail account (address + app password stored in PostgreSQL).
  *
  * Who may send:
  *   ADMIN                         -> everyone, any department, or hand-picked people
@@ -97,7 +96,7 @@ public class MailService {
         return settingsRepo.findById(EmailSettings.MAIN_ID).orElse(null);
     }
 
-    /** True when the admin saved a Gmail address + app password in the dashboard (stored in MongoDB). */
+    /** True when the admin saved a Gmail address + app password in the dashboard (stored in PostgreSQL). */
     private boolean dbConfigured(EmailSettings s) {
         return s != null && s.getAddress() != null && !s.getAddress().isBlank()
                 && s.getEncryptedPassword() != null && !s.getEncryptedPassword().isBlank();
@@ -372,7 +371,7 @@ public class MailService {
 
     /**
      * One HTML email, sent by EmailService. Uses the Gmail address + app password the admin saved in the
-     * dashboard (MongoDB); only if none is saved does it use spring.mail.* from application.properties.
+     * dashboard (PostgreSQL); only if none is saved does it use spring.mail.* from application.properties.
      */
     private void sendOne(EmailSettings s, String to, String subject, String html) throws Exception {
         if (dbConfigured(s)) {
@@ -412,7 +411,7 @@ public class MailService {
             dept = deptNames.computeIfAbsent(deptId,
                     id -> departments.findById(id).map(Department::getName).orElse(""));
         }
-        return RecipientData.of(receiver, dept, TaskService.displayName(sender));
+        return com.GDGC.demo.service.RecipientData.of(receiver, dept, TaskService.displayName(sender));
     }
 
     private static String firstName(User u) {
