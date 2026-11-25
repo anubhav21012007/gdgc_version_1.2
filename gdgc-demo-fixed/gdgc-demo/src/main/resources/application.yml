@@ -1,33 +1,19 @@
-#app:
-#  admin:
-#    username: ${APP_ADMIN_USERNAME}
-#    password: ${APP_ADMIN_PASSWORD}
-#
-#spring:
-#  mongodb:
-#    uri: ${MONGODB_URI}
-#    database: ${MONGODB_DATABASE}
-#    auto-index-creation: true
-#  servlet:
-#    multipart:
-#      max-file-size: 50MB
-#      max-request-size: 55MB
-#
-#cloudinary:
-#  cloud-name: ${CLOUDINARY_CLOUD_NAME}
-#  api-key: ${CLOUDINARY_API_KEY}
-#  api-secret: ${CLOUDINARY_API_SECRET}
+app:
+  admin:
+    username: ${APP_ADMIN_USERNAME}
+    password: ${APP_ADMIN_PASSWORD}
 
 spring:
   mongodb:
-    uri: mongodb+srv://new_gdgc_itm:gBKWiUKuUjC8_Fm@cluster0.pexpiyq.mongodb.net/
-    database: GDGC
+    uri: ${MONGODB_URI}
+    database: ${MONGODB_DATABASE}
     auto-index-creation: true
   servlet:
     multipart:
-      max-file-size: 5MB
+      max-file-size: 50MB
+      max-request-size: 55MB
 
 cloudinary:
-  cloud-name: qwnbizoq
-  api-key: 487563343469296
-  api-secret: LT1-wvkuUWMXsgiPl3bk3P2yFGM
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
