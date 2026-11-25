@@ -1,18 +1,4 @@
-#app:
-#  admin:
-#    username: ${APP_ADMIN_USERNAME}
-#    password: ${APP_ADMIN_PASSWORD}
-#
-#spring:
-#  mongodb:
-#    uri: ${MONGODB_URI}
-#    database: ${MONGODB_DATABASE}
-#    auto-index-creation: true
-#  servlet:
-#    multipart:
-#      max-file-size: 50MB
-#      max-request-size: 55MB
-#
+
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME}
   api-key: ${CLOUDINARY_API_KEY}
